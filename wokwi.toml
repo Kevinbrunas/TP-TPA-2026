@@ -1,0 +1,10 @@
+[wokwi]
+version = 1
+firmware = "build/entrega-2-wokwi.ino.bin"
+elf = "build/entrega-2-wokwi.ino.elf"
+
+# Private Wokwi IoT Gateway:
+# http://localhost:8180 -> simulated ESP32 port 80.
+[[net.forward]]
+from = "localhost:8180"
+to = "target:80"

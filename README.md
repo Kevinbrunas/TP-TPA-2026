@@ -1,0 +1,100 @@
+# Entrega 2 — Alimentador automático para mascotas
+
+Proyecto ESP32 para simular en Wokwi un alimentador automático con:
+
+- Dos horarios configurables.
+- Dosis independientes por horario.
+- Alimentación manual mediante botón.
+- Alimentación manual mediante teléfono.
+- Medición del nivel del depósito con HC-SR04.
+- Control de una compuerta mediante servomotor PWM.
+- Pantalla LCD I2C.
+- RTC DS1307 para conservar la hora.
+- Interfaz web local mediante Wi-Fi.
+
+## Archivos
+
+- `entrega-2-wokwi.ino`: código principal del ESP32.
+- `diagram.json`: circuito y conexiones de Wokwi.
+- `libraries.txt`: bibliotecas externas utilizadas.
+- `wokwi.toml`: rutas del firmware y ELF compilados para Wokwi CLI.
+
+## Ejecución en Wokwi
+
+1. Crear un proyecto nuevo de ESP32 en Wokwi.
+2. Copiar `entrega-2-wokwi.ino`, `diagram.json` y `libraries.txt`.
+3. Iniciar la simulación.
+4. Abrir el monitor serial a 115200 baudios.
+5. El proyecto utiliza la red simulada `Wokwi-GUEST`.
+6. En una placa física, reemplazar `WIFI_SSID` y `WIFI_PASSWORD` por la red local.
+
+La dirección IP asignada se muestra en el monitor serial. En una red física,
+el teléfono debe conectarse a la misma red y abrir esa dirección en el navegador.
+
+## Ejecución mediante Wokwi CLI
+
+El proyecto compila con:
+
+```bash
+arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir build .
+```
+
+La ejecución requiere un token personal de Wokwi configurado como variable de
+entorno. No se debe guardar el token en el proyecto:
+
+```bash
+export WOKWI_CLI_TOKEN="PEGAR_TOKEN_LOCALMENTE"
+wokwi-cli . --timeout 10000 --expect-text "[BOOT] Serial iniciado"
+```
+
+El texto `[BOOT] Serial iniciado` se emite inmediatamente después de iniciar
+el puerto serie. Si el CLI llega al timeout sin encontrarlo, el problema está
+en la captura serial, el firmware seleccionado o la ejecución de Wokwi, no en
+la lógica posterior del alimentador.
+
+## Ver la interfaz web del alimentador
+
+La ejecución de `wokwi-cli` usada para las pruebas termina apenas encuentra
+`[BOOT] Serial iniciado`, por lo que no deja un servidor web corriendo. Para
+acceder desde el navegador de la computadora al servidor web simulado, se debe
+ejecutar la simulación desde Wokwi para VS Code con el Private Wokwi IoT
+Gateway habilitado y el reenvío configurado en `wokwi.toml`. Luego se abre:
+
+```text
+http://localhost:8180
+```
+
+La simulación del CLI valida el firmware y la salida serial, pero no es la
+forma principal de mantener abierta la interfaz web. La interfaz web local
+requiere el gateway privado; para controlar desde un teléfono de forma directa
+se recomienda utilizar un ESP32 físico conectado a la misma red Wi-Fi.
+
+## Pruebas principales
+
+### Alimentación manual local
+
+Presionar el botón azul `Alimentar`. La dosis manual se obtiene del potenciómetro.
+En el monitor serial debe aparecer `Boton manual presionado`.
+El botón debe conectar `1.l` a GPIO 27 y `2.r` a GND.
+
+### Nivel del depósito
+
+Modificar la distancia del HC-SR04 en el simulador. Una distancia mayor a 30 cm
+se interpreta como depósito bajo y activa el LED rojo y el buzzer.
+Cada alimentación exitosa aumenta virtualmente la distancia detectada para
+representar que el alimento disminuye. Esta compensación existe solo porque
+Wokwi no contiene alimento físico; al modificar manualmente el sensor a una
+distancia de depósito bajo, la compensación se reinicia.
+
+### Control desde el teléfono
+
+Desde el navegador:
+
+- `/`: interfaz de configuración.
+- `/save`: guarda horarios y dosis.
+- `/feed`: solicita una alimentación manual.
+- `/api/state`: devuelve el estado en JSON.
+
+En Wokwi la lógica del servidor se puede verificar mediante el monitor serial y
+la red simulada. La conexión desde un teléfono real se demuestra con una placa
+física conectada a la red local.
