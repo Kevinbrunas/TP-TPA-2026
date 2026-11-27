@@ -12,6 +12,9 @@ Proyecto ESP32 para simular en Wokwi un alimentador automático con:
 - RTC DS1307 para conservar la hora.
 - Interfaz web local mediante Wi-Fi.
 
+Para una instalación guiada desde cero, consultar
+[TUTORIAL.md](TUTORIAL.md).
+
 ## Archivos
 
 - `entrega-2-wokwi.ino`: código principal del ESP32.
