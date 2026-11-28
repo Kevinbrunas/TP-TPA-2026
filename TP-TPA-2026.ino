@@ -17,114 +17,125 @@
   - Consultar el nivel del deposito y el estado del sistema.
 
   En Wokwi se utiliza Wokwi-GUEST. Para una placa fisica se deben cambiar
-  WIFI_SSID y WIFI_PASSWORD por la red local del hogar.
+  WIFI_RED y WIFI_CONTRASENA por la red local del hogar.
 */
 
-const char* WIFI_SSID = "Wokwi-GUEST";
-const char* WIFI_PASSWORD = "";
-const uint8_t WIFI_CHANNEL = 6;
+// Credenciales y canal usados para conectar el ESP32 a la red Wi-Fi.
+const char* WIFI_RED = "Wokwi-GUEST";
+const char* WIFI_CONTRASENA = "";
+const int WIFI_CANAL = 6;
 
-constexpr uint8_t TRIG_PIN = 5;
-constexpr uint8_t ECHO_PIN = 18;
-constexpr uint8_t SERVO_PIN = 19;
-constexpr uint8_t POT_PIN = 34;
-constexpr uint8_t BUTTON_PIN = 27;
-constexpr uint8_t BUZZER_PIN = 25;
-constexpr uint8_t GREEN_LED_PIN = 26;
-constexpr uint8_t RED_LED_PIN = 33;
-constexpr uint8_t SDA_PIN = 21;
-constexpr uint8_t SCL_PIN = 22;
+// Pines utilizados por los sensores, actuadores y periféricos.
+const int PIN_TRIG = 5;
+const int PIN_ECHO = 18;
+const int PIN_SERVO = 19;
+const int PIN_POTENCIOMETRO = 34;
+const int PIN_BOTON = 27;
+const int PIN_ZUMBADOR = 25;
+const int PIN_LED_VERDE = 26;
+const int PIN_LED_ROJO = 33;
+const int PIN_SDA = 21;
+const int PIN_SCL = 22;
 
-constexpr float LOW_FOOD_DISTANCE_CM = 30.0f;
-constexpr unsigned long SENSOR_INTERVAL_MS = 2000;
-constexpr unsigned long DISPLAY_INTERVAL_MS = 1000;
-constexpr unsigned long WIFI_RETRY_INTERVAL_MS = 15000;
-constexpr unsigned long MIN_FEED_INTERVAL_MS = 30000;
-constexpr float SIMULATED_DISTANCE_PER_FEED_CM = 4.0f;
+constexpr float DISTANCIA_BAJO_ALIMENTO_CM = 30.0f;
+constexpr unsigned long INTERVALO_SENSOR_MS = 2000;
+constexpr unsigned long INTERVALO_PANTALLA_MS = 1000;
+constexpr unsigned long INTERVALO_REINTENTO_WIFI_MS = 15000;
+constexpr unsigned long INTERVALO_MINIMO_ALIMENTACION_MS = 30000;
+constexpr float DISTANCIA_SIMULADA_POR_ALIMENTACION_CM = 4.0f;
 
-struct Schedule {
-  uint8_t hour;
-  uint8_t minute;
-  uint16_t doseGrams;
+// Datos editables de cada horario automatico.
+struct Horario {
+  int hora;
+  int minuto;
+  int dosisGramos;
 };
 
-Schedule scheduleOne{8, 0, 50};
-Schedule scheduleTwo{20, 0, 50};
+Horario horarioUno{8, 0, 50};
+Horario horarioDos{20, 0, 50};
 
-WebServer server(80);
-Preferences preferences;
-LiquidCrystal_I2C lcd(0x27, 16, 2);
-RTC_DS1307 rtc;
-Servo dispenserServo;
+WebServer servidor(80);
+Preferences preferencias;
+LiquidCrystal_I2C pantallaLCD(0x27, 16, 2);
+RTC_DS1307 relojRTC;
+Servo servoDispensador;
 
-bool rtcAvailable = false;
-bool wifiWasConnected = false;
-bool webServerStarted = false;
-bool foodLow = false;
-bool dispensing = false;
-float lastDistanceCm = 12.0f;
-float simulatedConsumedCm = 0.0f;
-unsigned long lastSensorRead = 0;
-unsigned long lastDisplayUpdate = 0;
-unsigned long lastWifiAttempt = 0;
-unsigned long lastFeedMillis = 0;
-uint32_t lastAutomaticMinute = 0;
+bool rtcDisponible = false;
+bool wifiEstabaConectado = false;
+bool servidorWebIniciado = false;
+bool alimentoBajo = false;
+bool dispensando = false;
+float ultimaDistanciaCm = 12.0f;
+float consumoSimuladoCm = 0.0f; //alimento que se sirve cuando se dosifica.
+unsigned long ultimaLecturaSensor = 0;
+unsigned long ultimaActualizacionPantalla = 0;
+unsigned long ultimoIntentoWifi = 0;
+unsigned long ultimaAlimentacionMs = 0;
+uint32_t ultimoMinutoAutomatico = 0;
 
-String twoDigits(uint8_t value) {
-  return value < 10 ? String("0") + value : String(value);
+String dosDigitos(int valor) {
+  // Agrega un cero inicial para que horas y minutos tengan dos digitos.
+  return valor < 10 ? String("0") + valor : String(valor);
 }
 
-String formatTime(const DateTime& time) {
-  return twoDigits(time.hour()) + ":" + twoDigits(time.minute());
+String formatearHora(const DateTime& hora) {
+  // Construye la hora en formato HH:MM.
+  return dosDigitos(hora.hour()) + ":" + dosDigitos(hora.minute());
 }
 
-DateTime currentTime() {
-  if (rtcAvailable) {
-    return rtc.now();
+DateTime horaActual() {
+  if (rtcDisponible) {
+    return relojRTC.now();
   }
   return DateTime(F(__DATE__), F(__TIME__));
 }
 
-void printLcdLine(uint8_t row, const String& value) {
-  lcd.setCursor(0, row);
-  String padded = value;
-  while (padded.length() < 16) {
-    padded += " ";
+void imprimirLineaLCD(int fila, const String& valor) {
+  pantallaLCD.setCursor(0, fila);
+  String textoCompleto = valor;
+  // Completa la linea con espacios para borrar cualquier texto anterior.
+  while (textoCompleto.length() < 16) {
+    textoCompleto += " ";
   }
-  lcd.print(padded.substring(0, 16));
+  pantallaLCD.print(textoCompleto.substring(0, 16));
 }
 
-float measureDistanceCm() {
-  digitalWrite(TRIG_PIN, LOW);
+float medirDistanciaCm() {
+  // Genera un pulso de disparo de 10 microsegundos para el sensor HC-SR04.
+  digitalWrite(PIN_TRIG, LOW);
   delayMicroseconds(2);
-  digitalWrite(TRIG_PIN, HIGH);
+  digitalWrite(PIN_TRIG, HIGH);
   delayMicroseconds(10);
-  digitalWrite(TRIG_PIN, LOW);
+  digitalWrite(PIN_TRIG, LOW);
 
-  unsigned long duration = pulseIn(ECHO_PIN, HIGH, 30000);
-  if (duration == 0) {
+  // Convierte la duracion del pulso recibido a centimetros.
+  unsigned long duracion = pulseIn(PIN_ECHO, HIGH, 30000);
+  if (duracion == 0) {
     return 999.0f;
   }
-  return duration / 58.0f;
+  return duracion / 58.0f;
 }
 
-int localDoseFromPotentiometer() {
-  const int rawValue = analogRead(POT_PIN);
-  return map(rawValue, 0, 4095, 10, 120);
+int dosisLocalPotenciometro() {
+  const int valorCrudo = analogRead(PIN_POTENCIOMETRO);
+  // El ADC de 12 bits se transforma en una dosis entre 10 y 120 gramos.
+  return map(valorCrudo, 0, 4095, 10, 120);
 }
 
-int levelPercentage() {
-  if (lastDistanceCm >= LOW_FOOD_DISTANCE_CM) {
+int porcentajeNivel() {
+  if (ultimaDistanciaCm >= DISTANCIA_BAJO_ALIMENTO_CM) {
     return 0;
+    //El deposito esta bajo y no se puede dosificar.
+    //En la pantalla muestra "RECARGAR!" y el LED rojo se enciende.
   }
-  const float percentage = 100.0f *
-                          (LOW_FOOD_DISTANCE_CM - lastDistanceCm) /
-                          (LOW_FOOD_DISTANCE_CM - 5.0f);
-  return constrain(static_cast<int>(percentage), 0, 100);
+  const float porcentaje = 100.0f *
+                          (DISTANCIA_BAJO_ALIMENTO_CM - ultimaDistanciaCm) /
+                          (DISTANCIA_BAJO_ALIMENTO_CM - 5.0f);
+  return constrain(static_cast<int>(porcentaje), 0, 100);
 }
 
-void updateFoodLevel() {
-  const float measuredDistanceCm = measureDistanceCm();
+void actualizarNivelAlimento() {
+  const float distanciaMedidaCm = medirDistanciaCm();
 
   /*
     En una implementación física el alimento realmente baja y el HC-SR04
@@ -133,106 +144,114 @@ void updateFoodLevel() {
     Al mover el HC-SR04 a una distancia de depósito bajo, se reinicia esta
     compensación para facilitar las pruebas.
   */
-  if (measuredDistanceCm >= LOW_FOOD_DISTANCE_CM) {
-    simulatedConsumedCm = 0.0f;
-    lastDistanceCm = measuredDistanceCm;
+  if (distanciaMedidaCm >= DISTANCIA_BAJO_ALIMENTO_CM) {
+    consumoSimuladoCm = 0.0f;
+    ultimaDistanciaCm = distanciaMedidaCm;
   } else {
-    lastDistanceCm = measuredDistanceCm + simulatedConsumedCm;
+    //Si no está bajo el umbral, se simula el consumo de alimento después de cada dosificación.
+    ultimaDistanciaCm = distanciaMedidaCm + consumoSimuladoCm;
   }
-  foodLow = lastDistanceCm >= LOW_FOOD_DISTANCE_CM;
+  alimentoBajo = ultimaDistanciaCm >= DISTANCIA_BAJO_ALIMENTO_CM;
 
-  digitalWrite(GREEN_LED_PIN, foodLow ? LOW : HIGH);
-  digitalWrite(RED_LED_PIN, foodLow ? HIGH : LOW);
+  digitalWrite(PIN_LED_VERDE, alimentoBajo ? LOW : HIGH);
+  digitalWrite(PIN_LED_ROJO, alimentoBajo ? HIGH : LOW);
 }
 
-void soundWarning() {
-  for (uint8_t i = 0; i < 2; i++) {
-    tone(BUZZER_PIN, 1500, 180);
+void sonarAdvertencia() {
+    tone(PIN_ZUMBADOR, 1500, 180);
     delay(230);
-  }
 }
 
-bool canFeed() {
-  if (foodLow) {
+bool puedeAlimentar() {
+  if (alimentoBajo) {
+    // No permite dosificar si el deposito fue marcado como bajo.
     return false;
   }
-  if (lastFeedMillis != 0 &&
-      millis() - lastFeedMillis < MIN_FEED_INTERVAL_MS) {
+  if (ultimaAlimentacionMs != 0 &&
+      millis() - ultimaAlimentacionMs < INTERVALO_MINIMO_ALIMENTACION_MS) {
+    // Impide dosificaciones demasiado seguidas.
     return false;
   }
   return true;
 }
 
-unsigned long doseDurationMs(uint16_t doseGrams) {
-  return map(doseGrams, 10, 120, 350, 1300);
+unsigned long duracionDosisMs(int dosisGramos) {
+  // Las dosis mayores mantienen girando el servo durante mas tiempo.
+  return map(dosisGramos, 10, 120, 350, 1300);
 }
 
-bool dispenseFood(uint16_t doseGrams, const String& source) {
-  updateFoodLevel();
+bool dispensarAlimento(int dosisGramos, const String& fuente) {
+  actualizarNivelAlimento();
 
-  if (!canFeed()) {
+  if (!puedeAlimentar()) {
     Serial.printf("Alimentacion rechazada (%s): deposito bajo o espera activa\n",
-                  source.c_str());
-    soundWarning();
+                  fuente.c_str());
+    sonarAdvertencia();
     return false;
   }
 
-  dispensing = true;
-  printLcdLine(0, "Sirviendo...");
-  printLcdLine(1, String(doseGrams) + " g " + source);
-  Serial.printf("Alimentacion %s: %u g\n", source.c_str(), doseGrams);
+  dispensando = true;
+  imprimirLineaLCD(0, "Sirviendo...");
+  imprimirLineaLCD(1, String(dosisGramos) + " g " + fuente);
+  Serial.printf("Alimentacion %s: %u g\n", fuente.c_str(), dosisGramos);
 
-  dispenserServo.write(110);
-  delay(doseDurationMs(doseGrams));
-  dispenserServo.write(0);
+  servoDispensador.write(110);
+  delay(duracionDosisMs(dosisGramos));
+  servoDispensador.write(0);
 
-  simulatedConsumedCm += SIMULATED_DISTANCE_PER_FEED_CM;
-  lastFeedMillis = millis();
-  dispensing = false;
-  updateFoodLevel();
+  // Actualiza la simulacion de consumo usada por el sensor en Wokwi.
+  consumoSimuladoCm += DISTANCIA_SIMULADA_POR_ALIMENTACION_CM;
+  ultimaAlimentacionMs = millis();
+  dispensando = false;
+  actualizarNivelAlimento();
   return true;
 }
 
-void saveConfiguration() {
-  preferences.putUChar("h1", scheduleOne.hour);
-  preferences.putUChar("m1", scheduleOne.minute);
-  preferences.putUShort("d1", scheduleOne.doseGrams);
-  preferences.putUChar("h2", scheduleTwo.hour);
-  preferences.putUChar("m2", scheduleTwo.minute);
-  preferences.putUShort("d2", scheduleTwo.doseGrams);
+void guardarConfiguracion() {
+  // Persiste los valores en NVS con las mismas claves que lee cargarConfiguracion().
+  // Horario 1: "h1" guarda la hora, "m1" los minutos y "d1" la dosis en gramos.
+  preferencias.putUChar("h1", horarioUno.hora);
+  preferencias.putUChar("m1", horarioUno.minuto);
+  preferencias.putUShort("d1", horarioUno.dosisGramos);
+  // Horario 2: "h2" guarda la hora, "m2" los minutos y "d2" la dosis en gramos.
+  preferencias.putUChar("h2", horarioDos.hora);
+  preferencias.putUChar("m2", horarioDos.minuto);
+  preferencias.putUShort("d2", horarioDos.dosisGramos);
 }
 
-void loadConfiguration() {
-  preferences.begin("feeder", false);
-  scheduleOne.hour = preferences.getUChar("h1", 8);
-  scheduleOne.minute = preferences.getUChar("m1", 0);
-  scheduleOne.doseGrams = preferences.getUShort("d1", 50);
-  scheduleTwo.hour = preferences.getUChar("h2", 20);
-  scheduleTwo.minute = preferences.getUChar("m2", 0);
-  scheduleTwo.doseGrams = preferences.getUShort("d2", 50);
+void cargarConfiguracion() {
+  // Abre el espacio de preferencias y usa valores predeterminados si no existen.
+  preferencias.begin("feeder", false);
+  horarioUno.hora = preferencias.getUChar("h1", 8);
+  horarioUno.minuto = preferencias.getUChar("m1", 0);
+  horarioUno.dosisGramos = preferencias.getUShort("d1", 50);
+  horarioDos.hora = preferencias.getUChar("h2", 20);
+  horarioDos.minuto = preferencias.getUChar("m2", 0);
+  horarioDos.dosisGramos = preferencias.getUShort("d2", 50);
 }
 
-int boundedArgument(const char* name, int fallback, int minimum, int maximum) {
-  if (!server.hasArg(name)) {
-    return fallback;
+int argumentoAcotado(const char* nombre, int valorPredeterminado, int minimo, int maximo) {
+  if (!servidor.hasArg(nombre)) {
+    return valorPredeterminado;
   }
-  return constrain(server.arg(name).toInt(), minimum, maximum);
+  // Convierte el parametro recibido y limita su valor al rango permitido.
+  return constrain(servidor.arg(nombre).toInt(), minimo, maximo);
 }
 
-String statusJson() {
-  const DateTime now = currentTime();
+String estadoJson() {
+  const DateTime hora = horaActual();
   String json = "{";
-  json += "\"time\":\"" + formatTime(now) + "\",";
-  json += "\"distanceCm\":" + String(lastDistanceCm, 1) + ",";
-  json += "\"levelPercent\":" + String(levelPercentage()) + ",";
-  json += "\"foodLow\":" + String(foodLow ? "true" : "false") + ",";
-  json += "\"localDoseGrams\":" + String(localDoseFromPotentiometer()) + ",";
-  json += "\"scheduleOne\":\"" + twoDigits(scheduleOne.hour) + ":" +
-          twoDigits(scheduleOne.minute) + "\",";
-  json += "\"scheduleOneDose\":" + String(scheduleOne.doseGrams) + ",";
-  json += "\"scheduleTwo\":\"" + twoDigits(scheduleTwo.hour) + ":" +
-          twoDigits(scheduleTwo.minute) + "\",";
-  json += "\"scheduleTwoDose\":" + String(scheduleTwo.doseGrams) + ",";
+  json += "\"time\":\"" + formatearHora(hora) + "\",";
+  json += "\"distanceCm\":" + String(ultimaDistanciaCm, 1) + ",";
+  json += "\"levelPercent\":" + String(porcentajeNivel()) + ",";
+  json += "\"foodLow\":" + String(alimentoBajo ? "true" : "false") + ",";
+  json += "\"localDoseGrams\":" + String(dosisLocalPotenciometro()) + ",";
+  json += "\"scheduleOne\":\"" + dosDigitos(horarioUno.hora) + ":" +
+          dosDigitos(horarioUno.minuto) + "\",";
+  json += "\"scheduleOneDose\":" + String(horarioUno.dosisGramos) + ",";
+  json += "\"scheduleTwo\":\"" + dosDigitos(horarioDos.hora) + ":" +
+          dosDigitos(horarioDos.minuto) + "\",";
+  json += "\"scheduleTwoDose\":" + String(horarioDos.dosisGramos) + ",";
   json += "\"wifi\":\"" +
           String(WiFi.status() == WL_CONNECTED ? "conectado" : "desconectado") +
           "\"";
@@ -240,8 +259,8 @@ String statusJson() {
   return json;
 }
 
-String webPage() {
-  String page = R"HTML(
+String paginaWeb() {
+  String pagina = R"HTML(
 <!doctype html>
 <html lang="es">
 <head>
@@ -293,205 +312,212 @@ String webPage() {
     </form>
   </section>
   <script>
-    async function refresh() {
-      const response = await fetch('/api/state');
-      const state = await response.json();
-      const levelClass = state.foodLow ? 'alerta' : 'ok';
+    async function actualizarEstado() {
+      const respuesta = await fetch('/api/state');
+      const estado = await respuesta.json();
+      const claseNivel = estado.foodLow ? 'alerta' : 'ok';
       document.getElementById('status').innerHTML =
-        '<p>Hora: <b>' + state.time + '</b></p>' +
-        '<p>Nivel: <span class="' + levelClass + '">' +
-        (state.foodLow ? 'BAJO' : state.levelPercent + '%') + '</span></p>' +
-        '<p>Dosis local: ' + state.localDoseGrams + ' g</p>' +
-        '<p>Wi-Fi: ' + state.wifi + '</p>';
+        '<p>Hora: <b>' + estado.time + '</b></p>' +
+        '<p>Nivel: <span class="' + claseNivel + '">' +
+        (estado.foodLow ? 'BAJO' : estado.levelPercent + '%') + '</span></p>' +
+        '<p>Dosis local: ' + estado.localDoseGrams + ' g</p>' +
+        '<p>Wi-Fi: ' + estado.wifi + '</p>';
     }
-    refresh();
-    setInterval(refresh, 3000);
+    actualizarEstado();
+    setInterval(actualizarEstado, 3000);
   </script>
 </body>
 </html>
 )HTML";
 
-  page.replace("__H1__", String(scheduleOne.hour));
-  page.replace("__M1__", String(scheduleOne.minute));
-  page.replace("__D1__", String(scheduleOne.doseGrams));
-  page.replace("__H2__", String(scheduleTwo.hour));
-  page.replace("__M2__", String(scheduleTwo.minute));
-  page.replace("__D2__", String(scheduleTwo.doseGrams));
-  return page;
+  pagina.replace("__H1__", String(horarioUno.hora));
+  pagina.replace("__M1__", String(horarioUno.minuto));
+  pagina.replace("__D1__", String(horarioUno.dosisGramos));
+  pagina.replace("__H2__", String(horarioDos.hora));
+  pagina.replace("__M2__", String(horarioDos.minuto));
+  pagina.replace("__D2__", String(horarioDos.dosisGramos));
+  return pagina;
 }
 
-void handleRoot() {
-  server.send(200, "text/html; charset=utf-8", webPage());
+void manejarRaiz() {
+  servidor.send(200, "text/html; charset=utf-8", paginaWeb());
 }
 
-void handleSave() {
-  scheduleOne.hour = boundedArgument("h1", scheduleOne.hour, 0, 23);
-  scheduleOne.minute = boundedArgument("m1", scheduleOne.minute, 0, 59);
-  scheduleOne.doseGrams = boundedArgument("d1", scheduleOne.doseGrams, 10, 120);
-  scheduleTwo.hour = boundedArgument("h2", scheduleTwo.hour, 0, 23);
-  scheduleTwo.minute = boundedArgument("m2", scheduleTwo.minute, 0, 59);
-  scheduleTwo.doseGrams = boundedArgument("d2", scheduleTwo.doseGrams, 10, 120);
-  saveConfiguration();
+void manejarGuardar() {
+  // Actualiza y valida los parametros recibidos desde la pagina web.
+  horarioUno.hora = argumentoAcotado("h1", horarioUno.hora, 0, 23);
+  horarioUno.minuto = argumentoAcotado("m1", horarioUno.minuto, 0, 59);
+  horarioUno.dosisGramos = argumentoAcotado("d1", horarioUno.dosisGramos, 10, 120);
+  horarioDos.hora = argumentoAcotado("h2", horarioDos.hora, 0, 23);
+  horarioDos.minuto = argumentoAcotado("m2", horarioDos.minuto, 0, 59);
+  horarioDos.dosisGramos = argumentoAcotado("d2", horarioDos.dosisGramos, 10, 120);
+  guardarConfiguracion();
 
   Serial.println("Configuracion actualizada desde el telefono");
-  server.sendHeader("Location", "/");
-  server.send(303, "text/plain", "Configuracion guardada");
+  servidor.sendHeader("Location", "/");
+  servidor.send(303, "text/plain", "Configuracion guardada");
 }
 
-void handleFeed() {
-  const int dose = scheduleOne.doseGrams;
-  const bool accepted = dispenseFood(dose, "telefono");
-  server.send(
-      accepted ? 200 : 409,
+void manejarAlimentar() {
+  // Usa la dosis del primer horario como dosis predeterminada para alimentar desde la web.
+  const int dosis = horarioUno.dosisGramos;
+  const bool aceptado = dispensarAlimento(dosis, "telefono");
+  servidor.send(
+      aceptado ? 200 : 409,
       "text/plain; charset=utf-8",
-      accepted ? "Alimentacion iniciada" : "Alimentacion rechazada");
+      aceptado ? "Alimentacion iniciada" : "Alimentacion rechazada");
 }
 
-void handleState() {
-  server.send(200, "application/json; charset=utf-8", statusJson());
+void manejarEstado() {
+  servidor.send(200, "application/json; charset=utf-8", estadoJson());
 }
 
-void handleNotFound() {
-  server.send(404, "text/plain; charset=utf-8", "Ruta no encontrada");
+void manejarNoEncontrado() {
+  servidor.send(404, "text/plain; charset=utf-8", "Ruta no encontrada");
 }
 
-void configureWebServer() {
-  server.on("/", HTTP_GET, handleRoot);
-  server.on("/save", HTTP_GET, handleSave);
-  server.on("/feed", HTTP_GET, handleFeed);
-  server.on("/api/state", HTTP_GET, handleState);
-  server.onNotFound(handleNotFound);
+void configurarServidorWeb() {
+  // Registra las rutas disponibles y la respuesta para rutas desconocidas.
+  servidor.on("/", HTTP_GET, manejarRaiz);
+  servidor.on("/save", HTTP_GET, manejarGuardar);
+  servidor.on("/feed", HTTP_GET, manejarAlimentar);
+  servidor.on("/api/state", HTTP_GET, manejarEstado);
+  servidor.onNotFound(manejarNoEncontrado);
 }
 
-void startWebServerIfReady() {
-  if (!webServerStarted && WiFi.status() == WL_CONNECTED) {
-    server.begin();
-    webServerStarted = true;
+void iniciarServidorWebSiListo() {
+  if (!servidorWebIniciado && WiFi.status() == WL_CONNECTED) {
+    servidor.begin();
+    servidorWebIniciado = true;
     Serial.println("Servidor web iniciado");
   }
 }
 
-void connectWiFi() {
+void conectarWiFi() {
   if (WiFi.status() == WL_CONNECTED) {
-    if (!wifiWasConnected) {
+    if (!wifiEstabaConectado) {
       Serial.print("Wi-Fi conectado. IP: ");
       Serial.println(WiFi.localIP());
-      wifiWasConnected = true;
+      wifiEstabaConectado = true;
     }
     return;
   }
 
-  wifiWasConnected = false;
-  if (lastWifiAttempt != 0 &&
-      millis() - lastWifiAttempt < WIFI_RETRY_INTERVAL_MS) {
+  wifiEstabaConectado = false;
+  if (ultimoIntentoWifi != 0 &&
+      millis() - ultimoIntentoWifi < INTERVALO_REINTENTO_WIFI_MS) {
     return;
   }
 
-  lastWifiAttempt = millis();
+  ultimoIntentoWifi = millis();
   Serial.println("Intentando conectar al Wi-Fi...");
   WiFi.mode(WIFI_STA);
-  WiFi.begin(WIFI_SSID, WIFI_PASSWORD, WIFI_CHANNEL);
+  WiFi.begin(WIFI_RED, WIFI_CONTRASENA, WIFI_CANAL);
 }
 
-void setupClock() {
-  rtcAvailable = rtc.begin();
+void configurarReloj() {
+  // Comprueba si el modulo RTC esta disponible.
+  rtcDisponible = relojRTC.begin();
 
-  if (!rtcAvailable) {
+  if (!rtcDisponible) {
     Serial.println("RTC no encontrado; se usa la hora de compilacion.");
     return;
   }
 
-  if (!rtc.isrunning()) {
+  if (!relojRTC.isrunning()) {
     Serial.println("RTC detenido; se ajusta con la hora de compilacion.");
-    rtc.adjust(DateTime(F(__DATE__), F(__TIME__)));
+    relojRTC.adjust(DateTime(F(__DATE__), F(__TIME__)));
   }
 }
 
-void updateDisplay() {
-  if (dispensing) {
+void actualizarPantalla() {
+  if (dispensando) {
     return;
   }
 
-  const DateTime now = currentTime();
-  const String connection = WiFi.status() == WL_CONNECTED ? "WiFi OK" : "Sin WiFi";
-  printLcdLine(0, connection + " " + formatTime(now));
-  printLcdLine(1, foodLow ? "RECARGAR!" :
-                       "N:" + String(levelPercentage()) + "% P:" +
-                       String(localDoseFromPotentiometer()) + "g");
+  const DateTime ahora = horaActual();
+  const String conexion = WiFi.status() == WL_CONNECTED ? "WiFi OK" : "Sin WiFi";
+  imprimirLineaLCD(0, conexion + " " + formatearHora(ahora));
+  imprimirLineaLCD(1, alimentoBajo ? "RECARGAR!" :
+                       "N:" + String(porcentajeNivel()) + "% P:" +
+                       String(dosisLocalPotenciometro()) + "g");
 }
 
-void checkAutomaticSchedules() {
-  const DateTime now = currentTime();
-  const uint32_t minuteKey = now.unixtime() / 60;
+void verificarHorariosAutomaticos() {
+  const DateTime hora = horaActual();
+  const uint32_t claveMinuto = hora.unixtime() / 60;
 
-  if (now.hour() == scheduleOne.hour &&
-      now.minute() == scheduleOne.minute &&
-      lastAutomaticMinute != minuteKey * 10 + 1) {
-    lastAutomaticMinute = minuteKey * 10 + 1;
-    dispenseFood(scheduleOne.doseGrams, "automatico");
+  // Cada condicion verifica la hora exacta y evita repetir el horario varias veces.
+  if (hora.hour() == horarioUno.hora &&
+      hora.minute() == horarioUno.minuto &&
+      ultimoMinutoAutomatico != claveMinuto * 10 + 1) {
+    ultimoMinutoAutomatico = claveMinuto * 10 + 1;
+    dispensarAlimento(horarioUno.dosisGramos, "automatico");
   }
 
-  if (now.hour() == scheduleTwo.hour &&
-      now.minute() == scheduleTwo.minute &&
-      lastAutomaticMinute != minuteKey * 10 + 2) {
-    lastAutomaticMinute = minuteKey * 10 + 2;
-    dispenseFood(scheduleTwo.doseGrams, "automatico");
+  if (hora.hour() == horarioDos.hora &&
+      hora.minute() == horarioDos.minuto &&
+      ultimoMinutoAutomatico != claveMinuto * 10 + 2) {
+    ultimoMinutoAutomatico = claveMinuto * 10 + 2;
+    dispensarAlimento(horarioDos.dosisGramos, "automatico");
   }
 }
 
-void checkManualButton() {
-  static bool lastReading = HIGH;
-  static bool stableState = HIGH;
-  static unsigned long lastDebounceAt = 0;
-  const bool reading = digitalRead(BUTTON_PIN);
+void verificarBotonManual() {
+  // Mantiene el estado anterior para detectar el cambio estable del boton.
+  static bool ultimaLectura = HIGH;
+  static bool estadoEstable = HIGH;
+  static unsigned long ultimaLecturaAntirrebote = 0;
+  const bool lectura = digitalRead(PIN_BOTON);
 
-  if (reading != lastReading) {
-    lastDebounceAt = millis();
+  if (lectura != ultimaLectura) {
+    ultimaLecturaAntirrebote = millis();
   }
 
-  if (millis() - lastDebounceAt > 30 && reading != stableState) {
-    stableState = reading;
-    if (stableState == LOW) {
+  if (millis() - ultimaLecturaAntirrebote > 30 && lectura != estadoEstable) {
+    estadoEstable = lectura;
+    if (estadoEstable == LOW) {
       Serial.println("Boton manual presionado");
-      dispenseFood(localDoseFromPotentiometer(), "manual");
+      dispensarAlimento(dosisLocalPotenciometro(), "manual");
     }
   }
-  lastReading = reading;
+  ultimaLectura = lectura;
 }
 
 void setup() {
   Serial.begin(115200);
   Serial.println("[BOOT] Serial iniciado");
 
-  pinMode(TRIG_PIN, OUTPUT);
-  pinMode(ECHO_PIN, INPUT);
-  pinMode(BUTTON_PIN, INPUT_PULLUP);
-  pinMode(BUZZER_PIN, OUTPUT);
-  pinMode(GREEN_LED_PIN, OUTPUT);
-  pinMode(RED_LED_PIN, OUTPUT);
+  // Configura entradas y salidas digitales.
+  pinMode(PIN_TRIG, OUTPUT);
+  pinMode(PIN_ECHO, INPUT);
+  pinMode(PIN_BOTON, INPUT_PULLUP);
+  pinMode(PIN_ZUMBADOR, OUTPUT);
+  pinMode(PIN_LED_VERDE, OUTPUT);
+  pinMode(PIN_LED_ROJO, OUTPUT);
 
   analogReadResolution(12);
-  dispenserServo.attach(SERVO_PIN, 500, 2400);
-  dispenserServo.write(0);
+  servoDispensador.attach(PIN_SERVO, 500, 2400);
+  servoDispensador.write(0);
 
-  Wire.begin(SDA_PIN, SCL_PIN);
+  Wire.begin(PIN_SDA, PIN_SCL);
   Serial.println("[SETUP] I2C iniciado");
 
-  lcd.init();
-  lcd.backlight();
-  printLcdLine(0, "Iniciando...");
-  printLcdLine(1, "Alimentador");
+  pantallaLCD.init();
+  pantallaLCD.backlight();
+  imprimirLineaLCD(0, "Iniciando...");
+  imprimirLineaLCD(1, "Alimentador");
   Serial.println("[SETUP] LCD iniciado");
 
-  loadConfiguration();
+  cargarConfiguracion();
   Serial.println("[SETUP] Configuracion cargada");
-  setupClock();
+  configurarReloj();
   Serial.println("[SETUP] RTC inicializado");
-  configureWebServer();
+  configurarServidorWeb();
   Serial.println("[SETUP] Servidor web configurado");
-  connectWiFi();
+  conectarWiFi();
   Serial.println("[SETUP] Wi-Fi solicitado");
-  updateFoodLevel();
+  actualizarNivelAlimento();
   Serial.println("[SETUP] Nivel medido");
 
   Serial.println("Sistema listo.");
@@ -499,21 +525,22 @@ void setup() {
 }
 
 void loop() {
-  connectWiFi();
-  startWebServerIfReady();
-  if (webServerStarted) {
-    server.handleClient();
+  // Mantiene activa la conexion y atiende las solicitudes del navegador.
+  conectarWiFi();
+  iniciarServidorWebSiListo();
+  if (servidorWebIniciado) {
+    servidor.handleClient();
   }
-  checkManualButton();
-  checkAutomaticSchedules();
+  verificarBotonManual();
+  verificarHorariosAutomaticos();
 
-  if (millis() - lastSensorRead >= SENSOR_INTERVAL_MS) {
-    lastSensorRead = millis();
-    updateFoodLevel();
+  if (millis() - ultimaLecturaSensor >= INTERVALO_SENSOR_MS) {
+    ultimaLecturaSensor = millis();
+    actualizarNivelAlimento();
   }
 
-  if (millis() - lastDisplayUpdate >= DISPLAY_INTERVAL_MS) {
-    lastDisplayUpdate = millis();
-    updateDisplay();
+  if (millis() - ultimaActualizacionPantalla >= INTERVALO_PANTALLA_MS) {
+    ultimaActualizacionPantalla = millis();
+    actualizarPantalla();
   }
 }
