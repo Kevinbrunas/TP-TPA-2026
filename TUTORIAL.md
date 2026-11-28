@@ -17,6 +17,12 @@ ejecutar la simulación de Wokwi y acceder a la interfaz web del alimentador.
 
 > Safari no es recomendable para el Private Wokwi IoT Gateway.
 
+En Windows, descargar también:
+
+- Git: <https://git-scm.com/download/win>
+- Visual Studio Code: <https://code.visualstudio.com/download>
+- GitHub CLI: <https://cli.github.com/>
+
 ## 2. Obtener acceso al repositorio privado
 
 El repositorio es privado. Antes de comenzar, el propietario debe agregar a
@@ -149,13 +155,100 @@ arduino-cli compile \
 
 ### Windows
 
-Instalar Arduino CLI desde:
+En Windows se recomienda utilizar **PowerShell**. No mezclar comandos de
+PowerShell con comandos de Git Bash.
+
+#### 6.1 Instalar Arduino CLI
+
+1. Abrir:
 
 <https://arduino.github.io/arduino-cli/latest/installation/>
 
-Después, ejecutar los mismos comandos `arduino-cli` desde PowerShell. Si el
-comando no se reconoce, cerrar y volver a abrir VS Code para actualizar el
-`PATH`.
+2. Descargar el archivo `.zip` para **Windows 64-bit**.
+3. Crear la carpeta:
+
+```text
+C:\Tools\arduino-cli
+```
+
+4. Extraer `arduino-cli.exe` dentro de esa carpeta.
+5. Agregar `C:\Tools\arduino-cli` al `Path` del usuario:
+
+   - Buscar en Windows: **Editar las variables de entorno del sistema**.
+   - Seleccionar **Variables de entorno**.
+   - En **Variables de usuario**, seleccionar `Path`.
+   - Presionar **Editar → Nuevo**.
+   - Agregar `C:\Tools\arduino-cli`.
+   - Confirmar todas las ventanas.
+6. Cerrar y volver a abrir PowerShell.
+7. Verificar:
+
+```powershell
+arduino-cli version
+```
+
+Si aparece la versión, el comando está correctamente instalado.
+
+#### 6.2 Instalar el core ESP32 y las bibliotecas
+
+Ejecutar cada comando por separado en PowerShell:
+
+```powershell
+arduino-cli config init
+```
+
+```powershell
+arduino-cli config add board_manager.additional_urls "https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json"
+```
+
+```powershell
+arduino-cli core update-index
+```
+
+```powershell
+arduino-cli core install esp32:esp32
+```
+
+```powershell
+arduino-cli lib install "LiquidCrystal I2C" RTClib ESP32Servo
+```
+
+#### 6.3 Compilar en Windows
+
+En VS Code, abrir la terminal con **Terminal → New Terminal** y confirmar que
+la carpeta actual sea la del proyecto:
+
+```powershell
+Get-Location
+```
+
+La ruta debe terminar en:
+
+```text
+TP-TPA-2026
+```
+
+Si no es así, ubicarse en la carpeta correspondiente:
+
+```powershell
+cd "C:\RUTA\DONDE\CLONASTE\TP-TPA-2026"
+```
+
+Compilar:
+
+```powershell
+arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir build .
+```
+
+El resultado correcto termina con mensajes similares a:
+
+```text
+Sketch uses ...
+Global variables use ...
+```
+
+Si aparece `arduino-cli no se reconoce`, cerrar todas las terminales y abrir
+una nueva después de agregar la carpeta al `Path`.
 
 ## 7. Ejecutar la simulación en VS Code
 
@@ -350,6 +443,20 @@ wokwi-cli . \
 
 ### Windows PowerShell
 
+Instalar Wokwi CLI si se quiere ejecutar pruebas desde la terminal:
+
+```powershell
+iwr https://wokwi.com/ci/install.ps1 -useb | iex
+```
+
+Cerrar y volver a abrir PowerShell. Comprobar:
+
+```powershell
+wokwi-cli --version
+```
+
+Configurar el token solamente para la sesión actual:
+
 ```powershell
 $env:WOKWI_CLI_TOKEN = "wok_TU_TOKEN_REAL"
 wokwi-cli . `
@@ -357,6 +464,10 @@ wokwi-cli . `
   --expect-text "[BOOT] Serial iniciado" `
   --serial-log-file "$env:TEMP\alimentador-wokwi.log"
 ```
+
+Este método no guarda el token permanentemente. Al cerrar PowerShell, se
+elimina la variable. Para evitar escribirlo en el historial, también se puede
+configurar desde **Variables de entorno** de Windows.
 
 `wokwi-cli` es útil para comprobar el firmware y la salida serial. La opción
 `--expect-text` finaliza la simulación cuando encuentra el texto esperado; por
