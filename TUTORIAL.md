@@ -23,54 +23,7 @@ En Windows, descargar también:
 - Visual Studio Code: <https://code.visualstudio.com/download>
 - GitHub CLI: <https://cli.github.com/>
 
-## 2. Obtener acceso al repositorio privado
-
-El repositorio es privado. Antes de comenzar, el propietario debe agregar a
-cada integrante como colaborador desde GitHub:
-
-1. Abrir el repositorio:
-   <https://github.com/Kevinbrunas/TP-TPA-2026>
-2. Entrar en **Settings**.
-3. Entrar en **Collaborators** o **Collaborators and teams**.
-4. Seleccionar **Add people**.
-5. Escribir el usuario de GitHub del integrante.
-6. El integrante debe aceptar la invitación recibida por correo o desde GitHub.
-
-## 3. Iniciar sesión en GitHub desde la computadora
-
-La forma recomendada es usar GitHub CLI y el inicio de sesión mediante el
-navegador. De esta manera no hace falta crear ni copiar manualmente un token.
-
-1. Instalar GitHub CLI desde <https://cli.github.com/>.
-2. Abrir una terminal.
-3. Ejecutar:
-
-```bash
-gh auth login
-```
-
-4. Elegir estas opciones:
-
-```text
-GitHub.com
-HTTPS
-Login with a web browser
-```
-
-5. Copiar el código que muestra la terminal.
-6. Abrir el navegador cuando GitHub CLI lo solicite.
-7. Iniciar sesión con la cuenta que tiene acceso al repositorio.
-8. Autorizar GitHub CLI.
-
-Comprobar el inicio de sesión:
-
-```bash
-gh auth status
-```
-
-Debe aparecer una cuenta con estado **Active account: true**.
-
-## 4. Descargar el proyecto
+## 2. Descargar el proyecto
 
 En la terminal, ejecutar:
 
@@ -97,8 +50,8 @@ README.md
 TUTORIAL.md
 wokwi.toml
 ```
-
-## 5. Instalar Wokwi para VS Code
+ 
+## 3. Instalar Wokwi para VS Code
 
 1. Abrir VS Code.
 2. Ir a **Extensions**.
@@ -115,7 +68,7 @@ La documentación oficial de la extensión está disponible en:
 
 <https://docs.wokwi.com/vscode/getting-started>
 
-## 6. Compilar el firmware localmente
+## 4. Compilar el firmware localmente
 
 El archivo `wokwi.toml` apunta al firmware compilado dentro de `build/`.
 Por eso, antes de iniciar la simulación local se debe compilar el proyecto.
@@ -155,8 +108,7 @@ arduino-cli compile \
 
 ### Windows
 
-En Windows se recomienda utilizar **PowerShell**. No mezclar comandos de
-PowerShell con comandos de Git Bash.
+En Windows se recomienda utilizar **PowerShell**. 
 
 #### 6.1 Instalar Arduino CLI
 
