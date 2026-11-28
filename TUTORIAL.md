@@ -51,7 +51,7 @@ TUTORIAL.md
 wokwi.toml
 ```
  
-## 3. Instalar Wokwi para VS Code
+## 2. Instalar Wokwi para VS Code
 
 1. Abrir VS Code.
 2. Ir a **Extensions**.
@@ -68,7 +68,7 @@ La documentación oficial de la extensión está disponible en:
 
 <https://docs.wokwi.com/vscode/getting-started>
 
-## 4. Compilar el firmware localmente
+## 3. Compilar el firmware localmente
 
 El archivo `wokwi.toml` apunta al firmware compilado dentro de `build/`.
 Por eso, antes de iniciar la simulación local se debe compilar el proyecto.
@@ -110,7 +110,7 @@ arduino-cli compile \
 
 En Windows se recomienda utilizar **PowerShell**. 
 
-#### 6.1 Instalar Arduino CLI
+#### 3.1 Instalar Arduino CLI
 
 1. Abrir:
 
@@ -141,7 +141,7 @@ arduino-cli version
 
 Si aparece la versión, el comando está correctamente instalado.
 
-#### 6.2 Instalar el core ESP32 y las bibliotecas
+#### 3.2 Instalar el core ESP32 y las bibliotecas
 
 Ejecutar cada comando por separado en PowerShell:
 
@@ -165,7 +165,7 @@ arduino-cli core install esp32:esp32
 arduino-cli lib install "LiquidCrystal I2C" RTClib ESP32Servo
 ```
 
-#### 6.3 Compilar en Windows
+#### 3.3 Compilar en Windows
 
 En VS Code, abrir la terminal con **Terminal → New Terminal** y confirmar que
 la carpeta actual sea la del proyecto:
@@ -202,7 +202,7 @@ Global variables use ...
 Si aparece `arduino-cli no se reconoce`, cerrar todas las terminales y abrir
 una nueva después de agregar la carpeta al `Path`.
 
-## 7. Ejecutar la simulación en VS Code
+## 4. Ejecutar la simulación en VS Code
 
 1. Confirmar que la compilación terminó sin errores.
 2. Presionar `F1`.
@@ -230,22 +230,7 @@ Servidor web iniciado
 La IP `10.10.0.2` es interna de la simulación. No se debe escribir
 directamente en el navegador de la computadora.
 
-## 8. Habilitar el acceso web del alimentador
-
-El circuito tiene un servidor web dentro del ESP32. Para verlo desde Chrome,
-se necesita el **Private Wokwi IoT Gateway**.
-
-> El gateway privado puede depender del plan/licencia de Wokwi. La simulación
-> del circuito y el monitor serial pueden utilizarse sin acceso web entrante.
-
-### Activar el gateway
-
-1. Mantener VS Code abierto con el proyecto.
-2. Presionar `F1`.
-3. Seleccionar **Wokwi: Enable Private Wokwi IoT Gateway**.
-4. Confirmar la activación.
-5. Iniciar o reiniciar la simulación.
-6. Esperar el mensaje `Client connected` en la salida del gateway.
+## 5. Acceso web del alimentador
 
 El proyecto ya contiene este reenvío en `wokwi.toml`:
 
@@ -254,7 +239,6 @@ El proyecto ya contiene este reenvío en `wokwi.toml`:
 from = "localhost:8180"
 to = "target:80"
 ```
-
 Con la simulación todavía ejecutándose, abrir en Chrome, Firefox o Edge:
 
 ```text
@@ -263,7 +247,7 @@ http://localhost:8180/
 
 No cerrar la simulación mientras se utiliza la página web.
 
-## 9. Probar la interfaz web
+## 6. Probar la interfaz web
 
 ### Consultar el estado
 
@@ -301,10 +285,9 @@ La configuración se guarda en la memoria del ESP32 simulado.
 ```text
 Alimentacion telefono: XX g
 ```
-
 La alimentación remota utiliza la dosis del horario 1.
 
-## 10. Probar el circuito físico simulado
+## 7. Probar el circuito físico simulado
 
 ### Botón manual
 
@@ -355,7 +338,7 @@ Alimentacion automatico: XX g
 
 Hay un intervalo de seguridad de 30 segundos entre alimentaciones.
 
-## 11. Token de Wokwi CLI
+## 8. Token de Wokwi CLI
 
 El token de Wokwi CLI solo es necesario para ejecutar pruebas desde la
 terminal. No es necesario para abrir la simulación desde VS Code si la licencia
@@ -425,16 +408,7 @@ configurar desde **Variables de entorno** de Windows.
 `--expect-text` finaliza la simulación cuando encuentra el texto esperado; por
 eso no debe utilizarse mientras se intenta abrir la interfaz web.
 
-## 12. Problemas frecuentes
-
-### No se puede clonar el repositorio
-
-Comprobar que:
-
-- La cuenta de GitHub aceptó la invitación.
-- VS Code o GitHub CLI están autenticados con esa cuenta.
-- El repositorio se escribe exactamente como:
-  `Kevinbrunas/TP-TPA-2026`.
+## 9. Problemas frecuentes
 
 ### La pantalla queda en “Iniciando”
 
@@ -443,7 +417,7 @@ en qué etapa se detuvo el programa.
 
 ### Aparece `rst:0xc (SW_CPU_RESET)`
 
-Usar la versión actual de `entrega-2-wokwi.ino`. El servidor web debe iniciarse
+Usar la versión actual de `TP-TPA-2026.ino`. El servidor web debe iniciarse
 solo después de que el Wi-Fi se conecte.
 
 ### El botón no funciona

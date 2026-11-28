@@ -6,5 +6,5 @@ elf = "build/TP-TPA-2026.ino.elf"
 # Private Wokwi IoT Gateway:
 # http://localhost:8180 -> simulated ESP32 port 80.
 [[net.forward]]
-from = "localhost:8000"
+from = "localhost:8180"
 to = "target:80"
