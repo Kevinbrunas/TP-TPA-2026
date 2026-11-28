@@ -15,6 +15,10 @@ Proyecto ESP32 para simular en Wokwi un alimentador automático con:
 Para una instalación guiada desde cero, consultar
 [TUTORIAL.md](TUTORIAL.md).
 
+El material para el video de presentación se encuentra en
+[video/README.md](video/README.md), junto con el
+[guion de voz](video/GUION_VIDEO.md) y el video base horizontal.
+
 ## Archivos
 
 - `entrega-2-wokwi.ino`: código principal del ESP32.
