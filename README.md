@@ -17,7 +17,7 @@ Para una instalación guiada desde cero, consultar
 
 ## Archivos
 
-- `entrega-2-wokwi.ino`: código principal del ESP32.
+- `TP-TPA-2026.ino`: código principal del ESP32.
 - `diagram.json`: circuito y conexiones de Wokwi.
 - `libraries.txt`: bibliotecas externas utilizadas.
 - `wokwi.toml`: rutas del firmware y ELF compilados para Wokwi CLI.
@@ -25,11 +25,11 @@ Para una instalación guiada desde cero, consultar
 ## Ejecución en Wokwi
 
 1. Crear un proyecto nuevo de ESP32 en Wokwi.
-2. Copiar `entrega-2-wokwi.ino`, `diagram.json` y `libraries.txt`.
+2. Copiar `TP-TPA-2026.ino`, `diagram.json` y `libraries.txt`.
 3. Iniciar la simulación.
 4. Abrir el monitor serial a 115200 baudios.
 5. El proyecto utiliza la red simulada `Wokwi-GUEST`.
-6. En una placa física, reemplazar `WIFI_SSID` y `WIFI_PASSWORD` por la red local.
+
 
 La dirección IP asignada se muestra en el monitor serial. En una red física,
 el teléfono debe conectarse a la misma red y abrir esa dirección en el navegador.
@@ -41,6 +41,10 @@ El proyecto compila con:
 ```bash
 arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir build .
 ```
+
+Después de modificar el `.ino`, guardá y volvé a compilar el proyecto. Reiniciá
+la simulación para que cargue el firmware actualizado; guardar el código no
+cambia el firmware que ya está ejecutándose.
 
 La ejecución requiere un token personal de Wokwi configurado como variable de
 entorno. No se debe guardar el token en el proyecto:
