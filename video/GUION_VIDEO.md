@@ -11,12 +11,24 @@
 
 ## Orden del video
 
-| Tiempo | Integrante | Tema |
-|---|---|---|
-| 00:00–03:00 | Integrante 1 | Problema, objetivo y motivación |
-| 03:00–06:00 | Integrante 2 | Circuito y componentes |
-| 06:00–09:00 | Integrante 3 | Código, horarios y control Wi-Fi |
-| 09:00–12:00 | Integrante 4 | Demostración, pruebas, limitaciones y cierre |
+| Tiempo | Integrante | Tema | Visual base |
+|---|---|---|---|
+| 00:00–03:00 | Integrante 1 | Problema, objetivo y motivación | Portada y problema |
+| 03:00–06:00 | Integrante 2 | Circuito y componentes | Circuito y funcionamiento |
+| 06:00–09:00 | Integrante 3 | Código, horarios y control Wi-Fi | Software, capturas de código e interfaz web |
+| 09:00–12:00 | Integrante 4 | Demostración, pruebas, limitaciones y cierre | Pruebas y conclusiones |
+
+## Dónde insertar los clips reales
+
+| Momento del video base | Clip que debe insertarse |
+|---|---|
+| 03:00–04:30 | Circuito completo y movimiento del servo |
+| 07:50–09:00 | Interfaz web funcionando en la computadora |
+| 09:00–09:40 | Botón manual, potenciómetro y servo |
+| 09:40–10:30 | Depósito bajo, LED rojo y buzzer |
+| 10:30–11:00 | Horario automático ejecutándose |
+
+El detalle de cada clip está en `CLIPS_SIMULADOR.md`.
 
 ## Recomendaciones de grabación
 

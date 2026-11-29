@@ -42,6 +42,11 @@ seleccionar:
 File → Open Folder → TP-TPA-2026
 ```
 
+> **Importante:** no renombrar la carpeta del proyecto. Arduino CLI y
+> `wokwi.toml` esperan que el archivo `TP-TPA-2026.ino` esté dentro de una
+> carpeta llamada `TP-TPA-2026`. Si descargás un ZIP de GitHub, renombrá la
+> carpeta extraída a `TP-TPA-2026` antes de compilar.
+
 La carpeta debería contener:
 
 ```text

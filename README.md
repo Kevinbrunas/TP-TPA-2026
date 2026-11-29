@@ -26,6 +26,9 @@ El material para el video de presentación se encuentra en
 - `libraries.txt`: bibliotecas externas utilizadas.
 - `wokwi.toml`: rutas del firmware y ELF compilados para Wokwi CLI.
 
+> La carpeta del proyecto debe llamarse `TP-TPA-2026` para que Arduino CLI
+> genere `TP-TPA-2026.ino.bin`, que es el archivo indicado en `wokwi.toml`.
+
 ## Ejecución en Wokwi
 
 1. Crear un proyecto nuevo de ESP32 en Wokwi.
