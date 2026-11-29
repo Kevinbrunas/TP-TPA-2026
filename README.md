@@ -31,8 +31,9 @@ Para una instalación guiada desde cero, consultar
 5. El proyecto utiliza la red simulada `Wokwi-GUEST`.
 
 
-La dirección IP asignada se muestra en el monitor serial. En una red física,
-el teléfono debe conectarse a la misma red y abrir esa dirección en el navegador.
+La dirección IP asignada se muestra en el monitor serial. Esta entrega no
+incluye implementación física: la demostración se realiza en Wokwi mediante
+el gateway privado y el navegador de la computadora.
 
 ## Ejecución mediante Wokwi CLI
 
@@ -101,7 +102,8 @@ Desde el navegador:
 - `/save`: guarda horarios y dosis.
 - `/feed`: solicita una alimentación manual.
 - `/api/state`: devuelve el estado en JSON.
+- `/set-clock`: sincroniza el RTC con la hora del navegador.
 
-En Wokwi la lógica del servidor se puede verificar mediante el monitor serial y
-la red simulada. La conexión desde un teléfono real se demuestra con una placa
-física conectada a la red local.
+Al abrir la interfaz, el navegador sincroniza automáticamente el RTC con su
+hora local. En Wokwi la lógica del servidor se verifica mediante el monitor
+serial, el gateway privado y el navegador de la computadora.

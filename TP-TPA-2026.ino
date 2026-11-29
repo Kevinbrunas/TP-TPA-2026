@@ -134,8 +134,11 @@ int porcentajeNivel() {
   return constrain(static_cast<int>(porcentaje), 0, 100);
 }
 
+void sonarAdvertencia();
+
 void actualizarNivelAlimento() {
   const float distanciaMedidaCm = medirDistanciaCm();
+  const bool estabaBajo = alimentoBajo;
 
   /*
     En una implementación física el alimento realmente baja y el HC-SR04
@@ -155,6 +158,10 @@ void actualizarNivelAlimento() {
 
   digitalWrite(PIN_LED_VERDE, alimentoBajo ? LOW : HIGH);
   digitalWrite(PIN_LED_ROJO, alimentoBajo ? HIGH : LOW);
+
+  if (alimentoBajo && !estabaBajo) {
+    sonarAdvertencia();
+  }
 }
 
 void sonarAdvertencia() {
@@ -323,7 +330,23 @@ String paginaWeb() {
         '<p>Dosis local: ' + estado.localDoseGrams + ' g</p>' +
         '<p>Wi-Fi: ' + estado.wifi + '</p>';
     }
-    actualizarEstado();
+    async function sincronizarReloj() {
+      const ahora = new Date();
+      const parametros = new URLSearchParams({
+        y: ahora.getFullYear(),
+        mo: ahora.getMonth() + 1,
+        d: ahora.getDate(),
+        h: ahora.getHours(),
+        mi: ahora.getMinutes(),
+        s: ahora.getSeconds()
+      });
+      try {
+        await fetch('/set-clock?' + parametros.toString());
+      } catch (error) {
+        console.log('No se pudo sincronizar el RTC');
+      }
+    }
+    sincronizarReloj().then(actualizarEstado);
     setInterval(actualizarEstado, 3000);
   </script>
 </body>
@@ -372,6 +395,30 @@ void manejarEstado() {
   servidor.send(200, "application/json; charset=utf-8", estadoJson());
 }
 
+void manejarAjustarReloj() {
+  if (!rtcDisponible ||
+      !servidor.hasArg("y") ||
+      !servidor.hasArg("mo") ||
+      !servidor.hasArg("d") ||
+      !servidor.hasArg("h") ||
+      !servidor.hasArg("mi") ||
+      !servidor.hasArg("s")) {
+    servidor.send(400, "text/plain; charset=utf-8",
+                  "No se pudo ajustar el RTC");
+    return;
+  }
+
+  const int anio = constrain(servidor.arg("y").toInt(), 2020, 2099);
+  const int mes = constrain(servidor.arg("mo").toInt(), 1, 12);
+  const int dia = constrain(servidor.arg("d").toInt(), 1, 31);
+  const int hora = constrain(servidor.arg("h").toInt(), 0, 23);
+  const int minuto = constrain(servidor.arg("mi").toInt(), 0, 59);
+  const int segundo = constrain(servidor.arg("s").toInt(), 0, 59);
+
+  relojRTC.adjust(DateTime(anio, mes, dia, hora, minuto, segundo));
+  servidor.send(204, "text/plain; charset=utf-8", "");
+}
+
 void manejarNoEncontrado() {
   servidor.send(404, "text/plain; charset=utf-8", "Ruta no encontrada");
 }
@@ -382,6 +429,7 @@ void configurarServidorWeb() {
   servidor.on("/save", HTTP_GET, manejarGuardar);
   servidor.on("/feed", HTTP_GET, manejarAlimentar);
   servidor.on("/api/state", HTTP_GET, manejarEstado);
+  servidor.on("/set-clock", HTTP_GET, manejarAjustarReloj);
   servidor.onNotFound(manejarNoEncontrado);
 }
 

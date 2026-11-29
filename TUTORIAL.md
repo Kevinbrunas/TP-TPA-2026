@@ -21,14 +21,16 @@ En Windows, descargar también:
 
 - Git: <https://git-scm.com/download/win>
 - Visual Studio Code: <https://code.visualstudio.com/download>
-- GitHub CLI: <https://cli.github.com/>
+
+El repositorio es público, por lo que para descargarlo no hace falta iniciar
+sesión en GitHub ni crear un token de GitHub.
 
 ## 2. Descargar el proyecto
 
 En la terminal, ejecutar:
 
 ```bash
-gh repo clone Kevinbrunas/TP-TPA-2026
+git clone https://github.com/Kevinbrunas/TP-TPA-2026.git
 cd TP-TPA-2026
 code .
 ```
@@ -44,14 +46,14 @@ La carpeta debería contener:
 
 ```text
 diagram.json
-entrega-2-wokwi.ino
+TP-TPA-2026.ino
 libraries.txt
 README.md
 TUTORIAL.md
 wokwi.toml
 ```
  
-## 2. Instalar Wokwi para VS Code
+## 3. Instalar Wokwi para VS Code
 
 1. Abrir VS Code.
 2. Ir a **Extensions**.
@@ -68,7 +70,7 @@ La documentación oficial de la extensión está disponible en:
 
 <https://docs.wokwi.com/vscode/getting-started>
 
-## 3. Compilar el firmware localmente
+## 4. Compilar el firmware localmente
 
 El archivo `wokwi.toml` apunta al firmware compilado dentro de `build/`.
 Por eso, antes de iniciar la simulación local se debe compilar el proyecto.
@@ -110,7 +112,7 @@ arduino-cli compile \
 
 En Windows se recomienda utilizar **PowerShell**. 
 
-#### 3.1 Instalar Arduino CLI
+#### 4.1 Instalar Arduino CLI
 
 1. Abrir:
 
@@ -141,7 +143,7 @@ arduino-cli version
 
 Si aparece la versión, el comando está correctamente instalado.
 
-#### 3.2 Instalar el core ESP32 y las bibliotecas
+#### 4.2 Instalar el core ESP32 y las bibliotecas
 
 Ejecutar cada comando por separado en PowerShell:
 
@@ -165,7 +167,7 @@ arduino-cli core install esp32:esp32
 arduino-cli lib install "LiquidCrystal I2C" RTClib ESP32Servo
 ```
 
-#### 3.3 Compilar en Windows
+#### 4.3 Compilar en Windows
 
 En VS Code, abrir la terminal con **Terminal → New Terminal** y confirmar que
 la carpeta actual sea la del proyecto:
@@ -202,7 +204,7 @@ Global variables use ...
 Si aparece `arduino-cli no se reconoce`, cerrar todas las terminales y abrir
 una nueva después de agregar la carpeta al `Path`.
 
-## 4. Ejecutar la simulación en VS Code
+## 5. Ejecutar la simulación en VS Code
 
 1. Confirmar que la compilación terminó sin errores.
 2. Presionar `F1`.
@@ -230,7 +232,7 @@ Servidor web iniciado
 La IP `10.10.0.2` es interna de la simulación. No se debe escribir
 directamente en el navegador de la computadora.
 
-## 5. Acceso web del alimentador
+## 6. Acceso web del alimentador
 
 El proyecto ya contiene este reenvío en `wokwi.toml`:
 
@@ -246,8 +248,10 @@ http://localhost:8180/
 ```
 
 No cerrar la simulación mientras se utiliza la página web.
+Al abrir la página, el navegador sincroniza automáticamente el RTC simulado
+con la hora local de la computadora.
 
-## 6. Probar la interfaz web
+## 7. Probar la interfaz web
 
 ### Consultar el estado
 
@@ -287,7 +291,7 @@ Alimentacion telefono: XX g
 ```
 La alimentación remota utiliza la dosis del horario 1.
 
-## 7. Probar el circuito físico simulado
+## 8. Probar el circuito simulado
 
 ### Botón manual
 
@@ -319,8 +323,7 @@ GND     → feedButton:2.r
 
 En Wokwi no existe alimento físico dentro del depósito. Por eso, cada
 alimentación exitosa aumenta virtualmente la distancia detectada en
-aproximadamente `4 cm`. En una implementación física, esa variación la
-detectaría naturalmente el HC-SR04.
+aproximadamente `4 cm`. Esta entrega se limita a la simulación de Wokwi.
 
 ### Horario automático
 
@@ -338,7 +341,7 @@ Alimentacion automatico: XX g
 
 Hay un intervalo de seguridad de 30 segundos entre alimentaciones.
 
-## 8. Token de Wokwi CLI
+## 9. Token de Wokwi CLI
 
 El token de Wokwi CLI solo es necesario para ejecutar pruebas desde la
 terminal. No es necesario para abrir la simulación desde VS Code si la licencia
@@ -408,7 +411,7 @@ configurar desde **Variables de entorno** de Windows.
 `--expect-text` finaliza la simulación cuando encuentra el texto esperado; por
 eso no debe utilizarse mientras se intenta abrir la interfaz web.
 
-## 9. Problemas frecuentes
+## 10. Problemas frecuentes
 
 ### La pantalla queda en “Iniciando”
 
@@ -445,7 +448,7 @@ Puede ocurrir mientras el ESP32 espera la conexión. Si se repite
 continuamente, revisar que el gateway esté activo y que se esté ejecutando la
 versión actual del firmware.
 
-## 13. Checklist final
+## 11. Checklist final
 
 - [ ] La cuenta tiene acceso al repositorio privado.
 - [ ] El proyecto abre correctamente en VS Code.
