@@ -1,7 +1,7 @@
 [wokwi]
 version = 1
-firmware = "build/entrega-2-wokwi.ino.bin"
-elf = "build/entrega-2-wokwi.ino.elf"
+firmware = "build/TP-TPA-2026.ino.bin"
+elf = "build/TP-TPA-2026.ino.elf"
 
 # Private Wokwi IoT Gateway:
 # http://localhost:8180 -> simulated ESP32 port 80.

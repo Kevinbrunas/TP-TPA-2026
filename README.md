@@ -5,7 +5,7 @@ Proyecto ESP32 para simular en Wokwi un alimentador automático con:
 - Dos horarios configurables.
 - Dosis independientes por horario.
 - Alimentación manual mediante botón.
-- Alimentación manual mediante teléfono.
+- Alimentación manual mediante la interfaz web.
 - Medición del nivel del depósito con HC-SR04.
 - Control de una compuerta mediante servomotor PWM.
 - Pantalla LCD I2C.
@@ -21,7 +21,7 @@ El material para el video de presentación se encuentra en
 
 ## Archivos
 
-- `entrega-2-wokwi.ino`: código principal del ESP32.
+- `TP-TPA-2026.ino`: código principal del ESP32.
 - `diagram.json`: circuito y conexiones de Wokwi.
 - `libraries.txt`: bibliotecas externas utilizadas.
 - `wokwi.toml`: rutas del firmware y ELF compilados para Wokwi CLI.
@@ -29,14 +29,15 @@ El material para el video de presentación se encuentra en
 ## Ejecución en Wokwi
 
 1. Crear un proyecto nuevo de ESP32 en Wokwi.
-2. Copiar `entrega-2-wokwi.ino`, `diagram.json` y `libraries.txt`.
+2. Copiar `TP-TPA-2026.ino`, `diagram.json` y `libraries.txt`.
 3. Iniciar la simulación.
 4. Abrir el monitor serial a 115200 baudios.
 5. El proyecto utiliza la red simulada `Wokwi-GUEST`.
-6. En una placa física, reemplazar `WIFI_SSID` y `WIFI_PASSWORD` por la red local.
 
-La dirección IP asignada se muestra en el monitor serial. En una red física,
-el teléfono debe conectarse a la misma red y abrir esa dirección en el navegador.
+
+La dirección IP asignada se muestra en el monitor serial. Esta entrega no
+incluye implementación física: la demostración se realiza en Wokwi mediante
+el gateway privado y el navegador de la computadora.
 
 ## Ejecución mediante Wokwi CLI
 
@@ -45,6 +46,10 @@ El proyecto compila con:
 ```bash
 arduino-cli compile --fqbn esp32:esp32:esp32 --output-dir build .
 ```
+
+Después de modificar el `.ino`, guardá y volvé a compilar el proyecto. Reiniciá
+la simulación para que cargue el firmware actualizado; guardar el código no
+cambia el firmware que ya está ejecutándose.
 
 La ejecución requiere un token personal de Wokwi configurado como variable de
 entorno. No se debe guardar el token en el proyecto:
@@ -73,8 +78,8 @@ http://localhost:8180
 
 La simulación del CLI valida el firmware y la salida serial, pero no es la
 forma principal de mantener abierta la interfaz web. La interfaz web local
-requiere el gateway privado; para controlar desde un teléfono de forma directa
-se recomienda utilizar un ESP32 físico conectado a la misma red Wi-Fi.
+requiere el gateway privado y se utiliza desde el navegador de la computadora.
+El acceso directo desde un teléfono queda fuera del alcance de esta entrega.
 
 ## Pruebas principales
 
@@ -93,7 +98,7 @@ representar que el alimento disminuye. Esta compensación existe solo porque
 Wokwi no contiene alimento físico; al modificar manualmente el sensor a una
 distancia de depósito bajo, la compensación se reinicia.
 
-### Control desde el teléfono
+### Control desde la interfaz web
 
 Desde el navegador:
 
@@ -101,7 +106,8 @@ Desde el navegador:
 - `/save`: guarda horarios y dosis.
 - `/feed`: solicita una alimentación manual.
 - `/api/state`: devuelve el estado en JSON.
+- `/set-clock`: sincroniza el RTC con la hora del navegador.
 
-En Wokwi la lógica del servidor se puede verificar mediante el monitor serial y
-la red simulada. La conexión desde un teléfono real se demuestra con una placa
-física conectada a la red local.
+Al abrir la interfaz, el navegador sincroniza automáticamente el RTC con su
+hora local. En Wokwi la lógica del servidor se verifica mediante el monitor
+serial, el gateway privado y el navegador de la computadora.

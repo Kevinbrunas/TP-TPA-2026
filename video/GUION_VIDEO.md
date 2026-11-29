@@ -24,6 +24,8 @@
 - Usar resolución 1920×1080.
 - Mantener el monitor serial y la interfaz web con texto legible.
 - Mostrar el circuito solamente cuando se habla del circuito.
+- Mostrar las capturas de código de `video/capturas-codigo/` cuando se explica
+  la inicialización y el servidor web.
 - No leer las diapositivas literalmente: las diapositivas deben contener
   palabras clave y la explicación debe estar en la voz.
 - Cada integrante debe aparecer al comienzo de su participación o utilizar una
@@ -57,12 +59,12 @@ un cambio inesperado en la rutina.
 Por ese motivo diseñamos un sistema que permite programar horarios, definir
 dosis y liberar el alimento automáticamente. Además, el sistema permite una
 alimentación manual mediante un botón y una alimentación remota desde un
-teléfono conectado a la misma red Wi-Fi.
+navegador conectado a la misma red Wi-Fi.
 
 El ESP32 es el núcleo del proyecto. Recibe información del sensor ultrasónico,
 del potenciómetro y del botón; procesa esa información; controla el
 servomotor, los LEDs y el buzzer; actualiza la pantalla; y también administra
-el servidor web que permite configurar el sistema desde el teléfono.
+el servidor web que permite configurar el sistema desde el navegador.
 
 La solución contempla dos situaciones principales. En el funcionamiento
 automático, el reloj controla los horarios y el ESP32 libera la dosis
@@ -180,9 +182,9 @@ rechaza y se activa la alerta.
 
 También existe una ruta para solicitar una alimentación manual, la cual toma el tamaño de la dosis definido para el horario 1, y una ruta `/api/state` que devuelve los datos actuales en formato JSON. Esto permite consultar la hora, el nivel, las dosis y el estado de la conexión.
 
-Para evitar que una misma alimentación se repita muchas veces durante el mismo minuto, el programa guarda la identificación del minuto procesado. Además, existe un intervalo mínimo de 30 segundos entre alimentaciones. Esta protección se aplica tanto a la alimentación física (para evitar el efecto rebote) como a la alimentación solicitada desde la web.
+Para evitar que una misma alimentación se repita muchas veces durante el mismo minuto, el programa guarda la identificación del minuto procesado. Además, existe un intervalo mínimo de 30 segundos entre alimentaciones. Esta protección se aplica tanto a la alimentación mediante el botón local como a la alimentación solicitada desde la web.
 
-Una diferencia importante entre Wokwi y un prototipo físico es que Wokwi no contiene alimento real. Por eso, después de una alimentación exitosa el programa agrega una reducción virtual del nivel. En una implementación real, el cambio de distancia sería detectado naturalmente por el sensor ultrasónico.”
+Una diferencia importante entre Wokwi y un prototipo físico es que Wokwi no contiene alimento real. Por eso, después de una alimentación exitosa el programa agrega una reducción virtual del nivel. En esta entrega trabajamos exclusivamente con la simulación de Wokwi.”
 
 ### Cambio de integrante
 

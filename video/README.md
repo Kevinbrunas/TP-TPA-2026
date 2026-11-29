@@ -4,15 +4,17 @@
 
 - `GUION_VIDEO.md`: guion dividido en cuatro participaciones de
   aproximadamente tres minutos.
+- `CLIPS_SIMULADOR.md`: lista de clips reales que deben grabarse desde Wokwi.
 - `slides/`: diapositivas visuales en 1920×1080.
+- `capturas-codigo/`: capturas del código de la versión actual.
 - `presentacion-base-1920x1080.mp4`: video base horizontal sin voces.
 - `generate_presentation.py`: generador de las diapositivas.
 
 ## Cómo terminar el video
 
 El MP4 contiene las diapositivas con la duración prevista para que cada
-integrante grabe su participación. Todavía no contiene las voces reales de los
-integrantes.
+integrante grabe su participación. Incluye capturas del código, pero todavía no
+contiene las voces reales ni los clips de la simulación funcionando.
 
 Para terminarlo:
 
@@ -20,9 +22,10 @@ Para terminarlo:
 2. Mantener la pantalla en formato horizontal.
 3. Mostrar la simulación real de Wokwi durante las pruebas.
 4. Mostrar la interfaz web cuando se explique el control remoto.
-5. Incorporar las cuatro voces en un editor como Clipchamp, CapCut, Kdenlive,
+5. Incorporar los clips reales de `CLIPS_SIMULADOR.md`.
+6. Incorporar las cuatro voces en un editor como Clipchamp, CapCut, Kdenlive,
    DaVinci Resolve u OpenShot.
-6. Exportar en:
+7. Exportar en:
 
 ```text
 1920 × 1080
