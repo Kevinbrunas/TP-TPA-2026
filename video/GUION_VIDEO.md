@@ -59,11 +59,6 @@ dosis y liberar el alimento automáticamente. Además, el sistema permite una
 alimentación manual mediante un botón y una alimentación remota desde un
 teléfono conectado a la misma red Wi-Fi.
 
-El objetivo no fue solamente mover un servo. Buscamos integrar en una misma
-solución la medición del nivel del depósito, la toma de decisiones, el
-accionamiento de una compuerta, la visualización del estado y la comunicación
-con el usuario.
-
 El ESP32 es el núcleo del proyecto. Recibe información del sensor ultrasónico,
 del potenciómetro y del botón; procesa esa información; controla el
 servomotor, los LEDs y el buzzer; actualiza la pantalla; y también administra
@@ -72,15 +67,11 @@ el servidor web que permite configurar el sistema desde el teléfono.
 La solución contempla dos situaciones principales. En el funcionamiento
 automático, el reloj controla los horarios y el ESP32 libera la dosis
 correspondiente. En el funcionamiento manual, el usuario puede presionar el
-botón o utilizar la página web para solicitar una alimentación.
+botón o utilizar la página web para solicitar una alimentación. [ACLARACIÓN] (ninguno de los cambios relizados desde la web serán aplicados si el móvil no se encuentra en la misma red wifi).
 
-Antes de alimentar, el sistema verifica que el depósito no esté vacío. Si el
-nivel es demasiado bajo, bloquea la operación y avisa mediante el LED rojo, el
-buzzer, la pantalla y la interfaz web.
+Actualmente consideramos que el depósito de comida tiene 30 centpimetros de profundidad. Antes de alimentar, el sistema verifica que el depósito no esté vacío. Si el nivel es demasiado bajo, bloquea la operación y avisa mediante el LED rojo, el buzzer, la pantalla y la interfaz web.
 
-Con este proyecto intentamos resolver una necesidad concreta de una casa
-mediante automatización, manteniendo una solución que pueda probarse primero
-en Wokwi y luego trasladarse a un prototipo físico.”
+Con este proyecto intentamos resolver una necesidad concreta de una casa mediante automatización, manteniendo una solución que pueda probarse primero en Wokwi y luego trasladarse a un prototipo físico.”
 
 ### Cambio de integrante
 
@@ -172,32 +163,9 @@ las preferencias guardadas y las rutas del servidor web. La configuración de
 los horarios y las dosis se almacena mediante Preferences, por lo que puede
 conservarse aunque el ESP32 se reinicie.
 
-El programa tiene dos horarios diarios. En cada ciclo se consulta la hora
-actual del RTC y se compara con los horarios guardados. Cuando coincide un
-horario, el sistema verifica primero el nivel del depósito. Si el nivel es
-correcto, se realiza la dosificación. Si el nivel es bajo, la alimentación se
-rechaza y se activa la alerta.
-
-Para evitar que una misma alimentación se repita muchas veces durante el mismo
-minuto, el programa guarda la identificación del minuto procesado. Además,
-existe un intervalo mínimo de 30 segundos entre alimentaciones. Esta
-protección se aplica tanto a la alimentación física como a la alimentación
-solicitada desde la web.
-
-La comunicación con el teléfono se realiza mediante un servidor HTTP local
-ejecutado por el ESP32. La página principal permite ver el estado del sistema
-y configurar los horarios. La ruta de guardado recibe las horas y las dosis,
-y las almacena en la memoria no volátil.
-
-También existe una ruta para solicitar una alimentación manual y una ruta
-`/api/state` que devuelve los datos actuales en formato JSON. Esto permite
-consultar la hora, el nivel, las dosis y el estado de la conexión.
-
 La conexión Wi-Fi se realiza de forma no bloqueante. El ESP32 solicita la
 conexión y, mientras espera, mantiene el funcionamiento local del sistema. El
 servidor web se inicia solamente después de que la conexión Wi-Fi esté lista.
-Esta decisión fue importante porque iniciar el servidor antes de tener una
-interfaz de red disponible provocaba un reinicio del ESP32.
 
 En Wokwi utilizamos la red virtual `Wokwi-GUEST`. Para acceder al servidor web
 desde la computadora se utiliza el Private Wokwi IoT Gateway y un reenvío del
@@ -205,10 +173,16 @@ puerto 8180 al puerto 80 del ESP32 simulado. La simulación del circuito y el
 monitor serial se pueden observar en Wokwi, mientras que la página web se abre
 desde el navegador en `http://localhost:8180/`.
 
-Una diferencia importante entre Wokwi y un prototipo físico es que Wokwi no
-contiene alimento real. Por eso, después de una alimentación exitosa el
-programa agrega una reducción virtual del nivel. En una implementación real,
-el cambio de distancia sería detectado naturalmente por el sensor ultrasónico.”
+La página principal de la web permite ver el estado del sistema y configurar los horarios. La ruta de guardado recibe las horas y las dosis, y las almacena en la memoria no volátil.
+
+El programa tiene dos horarios diarios. En cada ciclo se consulta la hora actual del RTC y se compara con los horarios guardados. Cuando coincide un horario, el sistema verifica primero el nivel del depósito. Si el nivel es correcto, se realiza la dosificación. Si el nivel es bajo, la alimentación se
+rechaza y se activa la alerta.
+
+También existe una ruta para solicitar una alimentación manual, la cual toma el tamaño de la dosis definido para el horario 1, y una ruta `/api/state` que devuelve los datos actuales en formato JSON. Esto permite consultar la hora, el nivel, las dosis y el estado de la conexión.
+
+Para evitar que una misma alimentación se repita muchas veces durante el mismo minuto, el programa guarda la identificación del minuto procesado. Además, existe un intervalo mínimo de 30 segundos entre alimentaciones. Esta protección se aplica tanto a la alimentación física (para evitar el efecto rebote) como a la alimentación solicitada desde la web.
+
+Una diferencia importante entre Wokwi y un prototipo físico es que Wokwi no contiene alimento real. Por eso, después de una alimentación exitosa el programa agrega una reducción virtual del nivel. En una implementación real, el cambio de distancia sería detectado naturalmente por el sensor ultrasónico.”
 
 ### Cambio de integrante
 
@@ -245,7 +219,7 @@ La pantalla actualiza el estado y el nivel virtual disminuye.
 Después probamos la alimentación remota. Desde el navegador configuramos el
 horario y las dosis, guardamos los cambios y presionamos `Alimentar ahora`.
 El servidor responde con la confirmación de la alimentación y el servo realiza
-el mismo mecanismo que en la operación local.
+el mismo mecanismo que en la operación local, dosificando la cantidad cargada en la configuración del horario 1.
 
 La siguiente prueba consiste en simular un depósito bajo. Cambiamos la
 distancia del HC-SR04 por encima de 30 centímetros. En ese momento se enciende
@@ -264,19 +238,11 @@ misma red podría utilizarla. Wokwi tampoco reproduce completamente la parte
 mecánica ni permite conectar directamente un teléfono al ESP32 simulado sin
 el gateway privado.
 
-Como mejoras futuras proponemos incorporar una celda de carga, notificaciones,
-un calendario semanal, autenticación, historial de alimentaciones y un sensor
-en el plato para verificar si la mascota retiró la comida.
+Como mejoras futuras proponemos incorporar incorporar una celda de carga bajo el plato para verificar si la mascota consumió la ración anterior y evitar el desborde del plato si aún queda alimento acumulado. También proponemos la incorporación de notificaciones remotas, permitir seleccionar una dosis personalizada para la alimentación remota instantánea, permitir configurar el umbral para depósito "vacío", permitir agregar más horarios ya que actualmente solo se permiten dos.
 
-Como conclusión, el proyecto integra sensores, actuadores, PWM, entradas
-digitales y analógicas, pantalla, RTC y conectividad Wi-Fi en una solución
-para un problema cotidiano. La implementación permite automatizar los
-horarios, controlar las dosis, realizar alimentaciones manuales y evitar
-operaciones cuando el depósito está bajo.
+Como conclusión, el proyecto integra sensores, actuadores, PWM, entradas digitales y analógicas, pantalla, RTC y conectividad Wi-Fi en una solución para un problema cotidiano. La implementación permite automatizar los horarios, controlar las dosis, realizar alimentaciones manuales y evitar operaciones cuando el depósito está bajo.
 
-Con este trabajo comprobamos que el ESP32 puede funcionar como el centro de
-control de un dispositivo doméstico completo, combinando automatización local
-con una interfaz de usuario remota.”
+Con este trabajo comprobamos que el ESP32 puede funcionar como el centro de control de un dispositivo doméstico, combinando automatización local con una interfaz de usuario remota.”
 
 ### Cierre visual
 
