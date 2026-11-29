@@ -5,6 +5,8 @@
 - `GUION_VIDEO.md`: guion dividido en cuatro participaciones de
   aproximadamente tres minutos.
 - `CLIPS_SIMULADOR.md`: lista de clips reales que deben grabarse desde Wokwi.
+- `entrada/`: carpeta donde otra persona del equipo deja las capturas y clips
+  para que se incorporen al video.
 - `slides/`: diapositivas visuales en 1920×1080.
 - `capturas-codigo/`: capturas del código de la versión actual.
 - `presentacion-base-1920x1080.mp4`: video base horizontal sin voces.

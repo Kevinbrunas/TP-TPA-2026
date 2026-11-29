@@ -1,8 +1,12 @@
 # Clips reales de la simulación que faltan incorporar
 
 El video base ya contiene las diapositivas y las capturas del código. Para que
-la presentación muestre el proyecto funcionando, hay que grabar estos clips
-desde Wokwi y reemplazar las placas indicadas en la edición final:
+la presentación muestre el proyecto funcionando, **otra persona del equipo**
+debe grabar estos clips desde Wokwi y dejarlos en `video/entrada/` para que se
+incorporen en la edición final.
+
+Los archivos pueden ser `.mp4`, `.png`, `.jpg` o `.jpeg`. Se recomiendan clips
+de 5 a 15 segundos con movimiento real del servo, el buzzer y la interfaz web.
 
 1. **Arranque — 8 a 12 segundos**
    - Circuito visible.
